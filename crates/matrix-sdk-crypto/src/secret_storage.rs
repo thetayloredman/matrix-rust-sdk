@@ -594,6 +594,38 @@ impl Default for SecretStorageKey {
     }
 }
 
+/// Encrypt `plaintext` using the `m.secret_storage.v1.aes-hmac-sha2` algorithm
+/// with the given raw 256-bit `key` and HKDF `info` string.
+///
+/// This is a low-level version that does not depend on the SSSS key hierarchy,
+/// and can be used for encrypting other forms of account data (i.e. MSC4441).
+pub fn encrypt_aes_hmac_sha2(
+    key: &[u8; KEY_SIZE],
+    plaintext: Vec<u8>,
+    info: &str,
+) -> AesHmacSha2EncryptedData {
+    let cipher_key = AesHmacSha2Key::from_secret_storage_key(key, info);
+    let (ciphertext, iv) = cipher_key.encrypt(plaintext);
+    let mac = cipher_key.create_mac_tag(&ciphertext).into_bytes();
+    AesHmacSha2EncryptedData { iv, ciphertext: Base64::new(ciphertext), mac }
+}
+
+/// Decrypt `data` using the `m.secret_storage.v1.aes-hmac-sha2` algorithm
+/// with the given raw 256-bit `key` and HKDF `info` string.
+///
+/// Returns the decrypted plaintext bytes, or a [`MacError`] if the
+/// authentication tag check fails.
+pub fn decrypt_aes_hmac_sha2(
+    key: &[u8; KEY_SIZE],
+    data: &AesHmacSha2EncryptedData,
+    info: &str,
+) -> Result<Vec<u8>, MacError> {
+    let cipher_key = AesHmacSha2Key::from_secret_storage_key(key, info);
+    let ciphertext = data.ciphertext.to_owned().into_inner();
+    cipher_key.verify_mac(&ciphertext, &data.mac)?;
+    Ok(cipher_key.decrypt(ciphertext, &data.iv))
+}
+
 #[cfg(test)]
 mod test {
     use assert_matches::assert_matches;

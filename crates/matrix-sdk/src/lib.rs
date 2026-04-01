@@ -96,6 +96,8 @@ pub use sliding_sync::{
 #[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();
 
+#[cfg(feature = "unstable-msc4441")]
+pub mod profile_annotations;
 pub mod live_location_share;
 #[cfg(any(test, feature = "testing"))]
 pub mod test_utils;

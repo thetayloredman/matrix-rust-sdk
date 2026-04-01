@@ -85,6 +85,9 @@ experimental-search = ["matrix-sdk-search"]
 
 experimental-element-recent-emojis = ["matrix-sdk-base/experimental-element-recent-emojis"]
 
+# MSC4441: Encrypted User Profile Annotations via Account Data
+unstable-msc4441 = ["e2e-encryption", "dep:rand"]
+
 [dependencies]
 anyhow = { workspace = true, optional = true }
 anymap2 = { version = "0.13.0", default-features = false }

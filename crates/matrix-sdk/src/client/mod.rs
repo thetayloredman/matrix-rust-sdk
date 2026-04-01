@@ -90,6 +90,8 @@ use self::{
     caches::{CachedValue, ClientCaches},
     futures::SendRequest,
 };
+#[cfg(feature = "unstable-msc4441")]
+use crate::profile_annotations::ProfileAnnotations;
 use crate::{
     Account, AuthApi, AuthSession, Error, HttpError, Media, Pusher, RefreshTokenError, Result,
     Room, SessionTokens, TransmissionProgress,
@@ -231,6 +233,11 @@ pub(crate) struct ClientLocks {
     /// Lock making sure we're only doing one key claim request at a time.
     #[cfg(feature = "e2e-encryption")]
     pub(crate) key_claim_lock: Mutex<()>,
+
+    /// Lock ensuring that only one profile-annotation write is being made at a
+    /// time.
+    #[cfg(feature = "unstable-msc4441")]
+    pub(crate) profile_annotations_lock: Mutex<()>,
 
     /// Handler to ensure that only one members request is running at a time,
     /// given a room.
@@ -762,6 +769,12 @@ impl Client {
     #[cfg(feature = "e2e-encryption")]
     pub fn encryption(&self) -> Encryption {
         Encryption::new(self.clone())
+    }
+
+    /// Get the profile annotations manager (MSC4441)
+    #[cfg(feature = "unstable-msc4441")]
+    pub fn profile_annotations(&self) -> ProfileAnnotations {
+        ProfileAnnotations::new(self.clone())
     }
 
     /// Get the media manager of the client.
